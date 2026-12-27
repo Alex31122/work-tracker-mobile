@@ -44,7 +44,7 @@ class _LoginScreenState extends State<LoginScreen> {
       final user = await _auth.login(email, pass);
       if (user != null && mounted) {
         Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const HomeShell()),
+          MaterialPageRoute(builder: (_) => HomeShell(initialUser: user)),
         );
       }
     } catch (e) {

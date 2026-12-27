@@ -42,17 +42,15 @@ class _SettingsDialogState extends State<SettingsDialog> {
   }
 
   Future<void> _save() async {
-    final newUrl = _urlCtrl.text.trim();
-    final newOrigin = _originCtrl.text.trim();
+    final newUrl = AppConfig.normalizeUrl(_urlCtrl.text);
+    final newOrigin = AppConfig.normalizeUrl(_originCtrl.text);
 
-    await AppConfig.setBaseUrl(newUrl);
-    await AppConfig.setOrigin(newOrigin);
     await ApiClient().updateConfig(baseUrl: newUrl, origin: newOrigin);
 
     if (mounted) {
       Navigator.pop(context);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Configuración del servidor guardada')),
+        SnackBar(content: Text('Conectado a $newUrl')),
       );
     }
   }
@@ -79,14 +77,14 @@ class _SettingsDialogState extends State<SettingsDialog> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'URL del Backend:',
+                    'URL del Servidor:',
                     style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
                   ),
                   const SizedBox(height: 6),
                   TextField(
                     controller: _urlCtrl,
                     decoration: const InputDecoration(
-                      hintText: 'https://api.tudominio.com o http://localhost:3000',
+                      hintText: 'https://hectorhv.com',
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -98,13 +96,22 @@ class _SettingsDialogState extends State<SettingsDialog> {
                   TextField(
                     controller: _originCtrl,
                     decoration: const InputDecoration(
-                      hintText: 'https://tudominio.com o http://localhost',
+                      hintText: 'https://hectorhv.com',
                     ),
                   ),
                   const SizedBox(height: 14),
                   Wrap(
                     spacing: 8,
+                    runSpacing: 6,
                     children: [
+                      ActionChip(
+                        avatar: const Icon(Icons.cloud_done_outlined, size: 16),
+                        label: const Text('Producción (hectorhv.com)'),
+                        onPressed: () {
+                          _urlCtrl.text = AppConfig.productionUrl;
+                          _originCtrl.text = AppConfig.productionUrl;
+                        },
+                      ),
                       ActionChip(
                         label: const Text('Localhost'),
                         onPressed: () {

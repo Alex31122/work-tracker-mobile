@@ -7,7 +7,7 @@ class AttendanceService {
 
   Future<WorkSession?> getCurrentSession() async {
     try {
-      final res = await _api.dio.post('/attendance/current');
+      final res = await _api.dio.get('/attendance/current');
       if (res.statusCode == 200 && res.data != null) {
         return WorkSession.fromJson(res.data as Map<String, dynamic>);
       }
@@ -15,6 +15,21 @@ class AttendanceService {
     } on DioException catch (e) {
       if (e.response?.statusCode == 404) return null;
       rethrow;
+    }
+  }
+
+  Future<List<WorkSession>> getHistory() async {
+    try {
+      final res = await _api.dio.get('/attendance/history');
+      if (res.statusCode == 200 && res.data is List) {
+        return (res.data as List)
+            .map((item) => WorkSession.fromJson(item as Map<String, dynamic>))
+            .toList();
+      }
+      return [];
+    } on DioException catch (e) {
+      final msg = e.response?.data?['error'] ?? 'Error al cargar historial';
+      throw Exception(msg);
     }
   }
 

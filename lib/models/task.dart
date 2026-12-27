@@ -1,6 +1,7 @@
 class TaskItem {
   final String? id;
   final String? userId;
+  final String? projectId;
   final String title;
   final String? description;
   final String category; // 'work', 'personal', 'note'
@@ -16,6 +17,7 @@ class TaskItem {
   TaskItem({
     this.id,
     this.userId,
+    this.projectId,
     required this.title,
     this.description,
     this.category = 'work',
@@ -33,6 +35,7 @@ class TaskItem {
     return TaskItem(
       id: json['id'] as String?,
       userId: json['userId'] as String? ?? json['user_id'] as String?,
+      projectId: json['projectId'] as String? ?? json['project_id'] as String?,
       title: json['title'] as String,
       description: json['description'] as String?,
       category: json['category'] as String? ?? 'work',
@@ -60,6 +63,7 @@ class TaskItem {
   Map<String, dynamic> toJson() {
     return {
       if (id != null) 'id': id,
+      if (projectId != null) 'projectId': projectId,
       'title': title,
       if (description != null) 'description': description,
       'category': category,
@@ -74,6 +78,8 @@ class TaskItem {
   TaskItem copyWith({
     String? id,
     String? userId,
+    String? projectId,
+    bool clearProjectId = false,
     String? title,
     String? description,
     String? category,
@@ -87,6 +93,7 @@ class TaskItem {
     return TaskItem(
       id: id ?? this.id,
       userId: userId ?? this.userId,
+      projectId: clearProjectId ? null : (projectId ?? this.projectId),
       title: title ?? this.title,
       description: description ?? this.description,
       category: category ?? this.category,

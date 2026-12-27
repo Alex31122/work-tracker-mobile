@@ -1,5 +1,7 @@
+import 'package:blobatar_flutter/blobatar_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 import '../core/theme.dart';
+import '../models/user.dart';
 import '../services/auth_service.dart';
 import 'attendance_tab.dart';
 import 'login_screen.dart';
@@ -7,7 +9,9 @@ import 'settings_dialog.dart';
 import 'workspace_tab.dart';
 
 class HomeShell extends StatefulWidget {
-  const HomeShell({super.key});
+  final AuthUser? initialUser;
+
+  const HomeShell({super.key, this.initialUser});
 
   @override
   State<HomeShell> createState() => _HomeShellState();
@@ -16,11 +20,33 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _currentIndex = 0;
   final _auth = AuthService();
+  AuthUser? _user;
 
   final List<Widget> _tabs = const [
     AttendanceTab(),
     WorkspaceTab(),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _user = widget.initialUser;
+    if (_user == null) {
+      _loadUser();
+    }
+  }
+
+  Future<void> _loadUser() async {
+    final sessionUser = await _auth.getSession();
+    if (mounted && sessionUser != null) {
+      setState(() => _user = sessionUser);
+    }
+  }
+
+  String get _avatarSeed =>
+      (_user != null && _user!.id.trim().isNotEmpty)
+          ? _user!.id.trim()
+          : 'worktracker';
 
   Future<void> _logout() async {
     final confirmed = await showDialog<bool>(
@@ -52,6 +78,84 @@ class _HomeShellState extends State<HomeShell> {
         );
       }
     }
+  }
+
+  void _showAccountSheet() {
+    final isAdmin = _user?.isAdmin ?? false;
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (ctx) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 24, 24, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Blobatar(
+                  name: _avatarSeed,
+                  size: 84,
+                  backdrop: BlobatarBackdrop.squircle,
+                  animate: BlobatarAnimate.always,
+                  semanticLabel: 'Tu avatar Blobatar',
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  isAdmin ? 'Administrador' : 'Mi cuenta',
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                    color: AppTheme.textDark,
+                  ),
+                ),
+                if (_user != null) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    'ID: ${_user!.id.substring(0, _user!.id.length > 8 ? 8 : _user!.id.length)}…',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppTheme.textMuted,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 20),
+                ListTile(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  leading: const Icon(Icons.dns_outlined,
+                      color: AppTheme.primaryGreen),
+                  title: const Text('Servidor de conexión'),
+                  subtitle: const Text('Configurar URL de API y Origin'),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    SettingsDialog.show(context);
+                  },
+                ),
+                ListTile(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  leading: const Icon(Icons.logout,
+                      color: AppTheme.accentDanger),
+                  title: const Text(
+                    'Cerrar sesión',
+                    style: TextStyle(color: AppTheme.accentDanger),
+                  ),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _logout();
+                  },
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 
   @override
@@ -86,10 +190,26 @@ class _HomeShellState extends State<HomeShell> {
             tooltip: 'Configuración',
             onPressed: () => SettingsDialog.show(context),
           ),
-          IconButton(
-            icon: const Icon(Icons.logout, color: AppTheme.textMuted),
-            tooltip: 'Cerrar sesión',
-            onPressed: _logout,
+          Padding(
+            padding: const EdgeInsets.only(right: 12, left: 4),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(999),
+              onTap: _showAccountSheet,
+              child: Container(
+                padding: const EdgeInsets.all(2),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: const Color(0xFFD5E2DA)),
+                ),
+                child: Blobatar(
+                  name: _avatarSeed,
+                  size: 32,
+                  backdrop: BlobatarBackdrop.circle,
+                  animate: BlobatarAnimate.hover,
+                  semanticLabel: 'Avatar de usuario',
+                ),
+              ),
+            ),
           ),
         ],
       ),
